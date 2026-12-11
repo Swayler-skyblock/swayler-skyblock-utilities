@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skyblock Reforge Damage Calculator</title>
-<meta name="description" content="Work out your Hypixel SkyBlock weapon damage from the raw crafted item, with potato books, Art of War, recombobulator and every sword reforge ranked.">
+<meta name="description" content="Work out your Hypixel SkyBlock weapon damage from the raw crafted item, with potato books, Art of War, recombobulator and the reforge of your choice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -112,6 +112,22 @@
         <div class="row"><label>Fuming Potato Books<small>Max 5 · +2 Damage, +2 Strength each</small></label><select id="fpb"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
         <div class="row"><label>The Art of War<small>Max 1 · +5 Strength</small></label><input type="checkbox" id="aow"></div>
       </section>
+
+      <section class="card">
+        <h2>Reforge</h2>
+        <div class="row"><label>Reforge to check<small id="pickInfo"></small></label>
+          <select id="pick"><option value="none">No reforge</option><option value="Coldfused">Coldfused</option><option value="Suspicious">Suspicious</option><option value="custom">Other…</option></select></div>
+        <div id="customBox" hidden>
+          <div class="note">Its bonus at your item's rarity, as shown in-game:</div>
+          <div class="custom">
+            <input type="text" id="cName" placeholder="Reforge name">
+            <input type="number" id="cDmg" placeholder="+Dmg" step="1">
+            <input type="number" id="cStr" placeholder="+Str" step="1">
+            <input type="number" id="cCd" placeholder="+CD" step="1">
+          </div>
+        </div>
+        <div class="row" id="coldRow"><label>Count the Coldfused Bonus line<small>+75 Strength, +55 Crit Damage</small></label><input type="checkbox" id="coldBonus"></div>
+      </section>
     </div>
 
     <div>
@@ -120,34 +136,25 @@
         <div class="kpis">
           <div class="kpi"><div class="l">Raw crafted</div><div class="v" id="kRaw">–</div><div class="s">no upgrades, no reforge</div></div>
           <div class="kpi"><div class="l">With upgrades</div><div class="v" id="kUp">–</div><div class="s" id="kUpS">no reforge</div></div>
-          <div class="kpi best"><div class="l">With best reforge</div><div class="v" id="kBest">–</div><div class="s" id="kBestS">–</div></div>
+          <div class="kpi best"><div class="l" id="kBestL">With your reforge</div><div class="v" id="kBest">–</div><div class="s" id="kBestS">–</div></div>
         </div>
         <div class="tot">
           <div><small>Weapon Damage (held)</small><span class="stat-dmg" id="tDmg"></span></div>
           <div><small>Total Strength</small><span class="stat-str" id="tStr"></span></div>
           <div><small>Total Crit Damage</small><span class="stat-cd" id="tCd"></span></div>
         </div>
-        <p class="note" style="margin:10px 0 0">Totals include the upgrades but not the reforge.</p>
+        <p class="note" style="margin:10px 0 0" id="totNote"></p>
       </section>
 
       <section class="card">
-        <h2>Reforges ranked at <span id="rankRar" class="rar"></span></h2>
-        <div class="controls">
-          <label><input type="checkbox" id="coldBonus"> Count the Coldfused Bonus line</label>
-        </div>
+        <h2>All reforges compared at <span id="rankRar" class="rar"></span></h2>
         <div class="scroll">
           <table id="tbl">
             <thead><tr><th>Reforge</th><th class="stat-dmg">+Dmg</th><th class="stat-str">+Str</th><th class="stat-cd">+CD</th><th>Final damage</th><th>Gain</th><th style="width:18%"></th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <div class="note" style="margin-top:12px">Your own reforge (bonus at this rarity):</div>
-        <div class="custom">
-          <input type="text" id="cName" placeholder="Custom reforge name">
-          <input type="number" id="cDmg" placeholder="+Dmg" step="1">
-          <input type="number" id="cStr" placeholder="+Str" step="1">
-          <input type="number" id="cCd" placeholder="+CD" step="1">
-        </div>
+        <p class="note" style="margin:10px 0 0">Your selected reforge is highlighted. An "Other" reforge appears here once you enter its stats.</p>
       </section>
 
       <section class="card">
@@ -176,7 +183,7 @@ const REFORGES = [
   {name:"Coldfused",  str:[75,85,95,105,115,125,145], cd:[90,95,100,110,120,130,140], bonus:{str:75,cd:55}, stone:"Entropy Suppressor"},
 ];
 
-const EXAMPLE = {pStr:400,pCd:300,wDmg:160,wStr:75,wCd:25,rarity:4,recomb:false,hpb:0,fpb:0,aow:false,coldBonus:true,cName:"",cDmg:"",cStr:"",cCd:""};
+const EXAMPLE = {pStr:400,pCd:300,wDmg:160,wStr:75,wCd:25,rarity:4,recomb:false,hpb:0,fpb:0,aow:false,pick:"Coldfused",coldBonus:true,cName:"",cDmg:"",cStr:"",cCd:""};
 const IDS = Object.keys(EXAMPLE);
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("en-US",{maximumFractionDigits:0});
@@ -218,10 +225,6 @@ function calc(){
   $("kRaw").textContent = fmt(raw);
   $("kUp").textContent = fmt(up);
   $("kUpS").textContent = up>raw ? `+${pct(up/raw-1)} over raw · no reforge` : "no reforge";
-  $("tDmg").textContent = fmt(WD) + (upDmg? `  (+${upDmg})`:"");
-  $("tStr").textContent = fmt(STR) + (upStr? `  (+${upStr})`:"");
-  $("tCd").textContent = fmt(CD);
-
   const coldBonus=$("coldBonus").checked;
   const rows=[];
   for(const f of REFORGES){
@@ -236,18 +239,33 @@ function calc(){
   }
   const cName=$("cName").value.trim();
   if(cName || $("cDmg").value || $("cStr").value || $("cCd").value){
-    rows.push({name:(cName||"Custom").replace(/[<>&]/g,""), d:num("cDmg"), s:num("cStr"), c:num("cCd"), note:"Your own numbers"});
+    rows.push({name:(cName||"Other").replace(/[<>&]/g,""), d:num("cDmg"), s:num("cStr"), c:num("cCd"), note:"Your own numbers", custom:true});
   }
   for(const x of rows){ if(!x.na){ x.final=dmgOf(WD+x.d, STR+x.s, CD+x.c); x.gain=x.final/up-1; } }
   rows.sort((a,b)=> (a.na?1:0)-(b.na?1:0) || (b.final||0)-(a.final||0));
   const best = rows.find(x=>!x.na);
+  const pick = $("pick").value;
+  $("customBox").hidden = pick!=="custom";
+  $("coldRow").style.display = pick==="Coldfused" ? "" : "none";
+  let sel = null;
+  if(pick==="custom") sel = rows.find(x=>x.custom) || {name:"Other",d:0,s:0,c:0,final:up,gain:0};
+  else if(pick!=="none") sel = rows.find(x=>x.name===pick) || null;
+  const sd = sel&&!sel.na ? sel : {d:0,s:0,c:0};
+  const plus = v => v? `  (+${fmt(v)})` : "";
+  $("tDmg").textContent = fmt(WD+sd.d) + plus(upDmg+sd.d);
+  $("tStr").textContent = fmt(STR+sd.s) + plus(upStr+sd.s);
+  $("tCd").textContent = fmt(CD+sd.c) + plus(sd.c);
+  $("totNote").textContent = pick==="none" ? "Totals include the upgrades. Brackets show what the upgrades add." : "Totals include the upgrades and your reforge. Brackets show what they add.";
+  $("pickInfo").textContent = !sel ? "Pick one to see its damage" : sel.na ? "No stats for this rarity" : `At this rarity: ${[sel.d?`+${fmt(sel.d)} Dmg`:"",sel.s?`+${fmt(sel.s)} Str`:"",sel.c?`+${fmt(sel.c)} CD`:""].filter(Boolean).join(", ")||"no bonus entered"}`;
   const maxGain = best ? Math.max(best.gain, 1e-9) : 1;
   const sg = v => v? "+"+fmt(v) : "–";
   $("tbl").tBodies[0].innerHTML = rows.map((x,i)=> x.na
     ? `<tr class="na"><td>${x.name}<span class="tag">${x.note}</span></td><td colspan="6" style="text-align:right">–</td></tr>`
-    : `<tr class="${x===best?"top":""}"><td>${x.name}<span class="tag">${x.note}</span></td><td class="stat-dmg">${sg(x.d)}</td><td class="stat-str">${sg(x.s)}</td><td class="stat-cd">${sg(x.c)}</td><td>${fmt(x.final)}</td><td class="gain">+${pct(x.gain)}</td><td><div class="bar"><i style="width:${Math.max(0,x.gain/maxGain*100)}%"></i></div></td></tr>`
+    : `<tr class="${x===sel?"top":""}"><td>${x.name}${x===best&&rows.filter(y=>!y.na).length>1?' <span class="pill" style="color:var(--good)">BEST</span>':""}<span class="tag">${x.note}</span></td><td class="stat-dmg">${sg(x.d)}</td><td class="stat-str">${sg(x.s)}</td><td class="stat-cd">${sg(x.c)}</td><td>${fmt(x.final)}</td><td class="gain">+${pct(x.gain)}</td><td><div class="bar"><i style="width:${Math.max(0,x.gain/maxGain*100)}%"></i></div></td></tr>`
   ).join("");
-  if(best){ $("kBest").textContent = fmt(best.final); $("kBestS").textContent = `${best.name} · +${pct(best.final/raw-1)} over raw`; }
+  if(!sel){ $("kBestL").textContent="With your reforge"; $("kBest").textContent="–"; $("kBestS").textContent="pick a reforge"; }
+  else if(sel.na){ $("kBestL").textContent="With "+sel.name; $("kBest").textContent="–"; $("kBestS").textContent="no stats at this rarity"; }
+  else { $("kBestL").textContent="With "+sel.name; $("kBest").textContent=fmt(sel.final); $("kBestS").textContent=`+${pct(sel.final/up-1)} from the reforge · +${pct(sel.final/raw-1)} over raw`; }
 
   const mD = up/(5+WD), mS = up/(100+STR), mC = up/(100+CD);
   $("marg").innerHTML = [["Weapon Damage","stat-dmg",mD],["Strength","stat-str",mS],["Crit Damage","stat-cd",mC]]
