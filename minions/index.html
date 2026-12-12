@@ -123,7 +123,7 @@
   </div>
 
   <footer>
-    Costs are what the materials sell for right now (bazaar or lowest BIN), so they change during the day. Crafting a tier uses the tier below it, which isn't counted. Some tier XII minions are bought from NPCs or need special items; their cost shows as unknown.<br>
+    Costs are what the materials sell for right now (bazaar or lowest BIN), so they change during the day. Crafting a tier uses the tier below it, which isn't counted. Some tier XII minions are bought from NPCs or need special items; their cost shows as unknown. Old Fishing Minion crafts count as Cod Minion crafts.<br>
     Recipes from the <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener">NotEnoughUpdates repo</a>, prices from <a href="https://github.com/SkyHelperBot/Prices" target="_blank" rel="noopener">SkyHelper Prices</a>. Not affiliated with Hypixel or Mojang.
   </footer>
 </div>
@@ -184,7 +184,11 @@ function slotsFor(uniques) {
 }
 
 function analyse(profile) {
-  const crafted = new Set(profile.crafted);
+  const crafted = new Set(profile.crafted.map((g) => {
+    const i = g.lastIndexOf("_");
+    const key = g.slice(0, i);
+    return (DATA.aliases[key] || key) + g.slice(i);
+  }));
   const minions = DATA.minions.map((m) => {
     const have = [];
     for (let t = 1; t <= m.max; t++) have.push(crafted.has(`${m.key}_${t}`));
@@ -243,20 +247,20 @@ function render() {
   const baseSlots = slotsFor(a.uniques);
   const slots = baseSlots + p.communitySlots;
   const nextRow = DATA.slots.find(([need]) => need > a.uniques);
-  const maxSlots = DATA.slots[DATA.slots.length - 1][1];
   const costToMax = a.minions.reduce((s, m) => s + m.toMax, 0);
   const unknown = a.minions.reduce((s, m) => s + m.unknown, 0);
 
   $("kUniq").textContent = int(a.uniques);
   $("kUniqS").textContent = `of ${int(a.total)} minion tiers`;
   $("kSlots").textContent = slots;
-  $("kSlotsS").textContent = p.communitySlots ? `${baseSlots} from crafting + ${p.communitySlots} from Community Shop` : "from crafting (no Community Shop upgrades)";
+  const maxAll = DATA.slots[DATA.slots.length - 1][1] + DATA.community;
+  $("kSlotsS").textContent = (p.communitySlots ? `${baseSlots} from crafting + ${p.communitySlots} from Community Shop` : "from crafting, no Community Shop slots") + ` · max ${maxAll}`;
   if (nextRow) {
     $("kNext").textContent = `${nextRow[0] - a.uniques} more`;
     $("kNextS").textContent = `unique minions for slot ${nextRow[1] + p.communitySlots} (at ${nextRow[0]})`;
   } else {
     $("kNext").textContent = "Maxed";
-    $("kNextS").textContent = "every slot from crafting is unlocked";
+    $("kNextS").textContent = `every slot from crafting is unlocked (max ${DATA.slots[DATA.slots.length - 1][1] + DATA.community} with all ${DATA.community} Community Shop slots)`;
   }
   $("kMax").textContent = coins(costToMax);
   $("kMaxS").textContent = `${int(a.total - a.uniques)} tiers left` + (unknown ? ` · ${unknown} with unknown cost` : "");
