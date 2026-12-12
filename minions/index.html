@@ -97,7 +97,7 @@
         <div class="goalrow">Reach <select id="goal"></select> minion slots</div>
         <div id="goalSum"></div>
         <div class="scroll" style="margin-top:12px">
-          <table><thead><tr><th>Craft</th><th>Cost</th><th>Total</th></tr></thead><tbody id="plan"></tbody></table>
+          <table><thead><tr><th>Craft</th><th>Cost</th><th>Total</th><th>Materials</th></tr></thead><tbody id="plan"></tbody></table>
         </div>
       </section>
 
@@ -291,7 +291,7 @@ function renderGoal() {
   let run = 0;
   $("plan").innerHTML = picks.map((x) => {
     if (x.cost != null) run += x.cost;
-    return `<tr><td>${esc(x.m.name)} ${ROMAN[x.tier]}</td><td>${x.cost == null ? '<span class="unk">unknown</span>' : coins(x.cost)}</td><td>${coins(run)}</td></tr>`;
+    return `<tr><td>${esc(x.m.name)} ${ROMAN[x.tier]}</td><td>${x.cost == null ? '<span class="unk">unknown</span>' : coins(x.cost)}</td><td>${coins(run)}</td><td class="l">${mats(x.m.tiers[x.tier - 1] ? x.m.tiers[x.tier - 1].i : null)}</td></tr>`;
   }).join("");
   const inGoal = new Set(picks.map((x) => x.m.key + "_" + x.tier));
   $("next").innerHTML = nextCrafts(a.minions).slice(0, 200).map((r) =>
