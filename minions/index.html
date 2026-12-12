@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minion Slot Tracker · SkyBlock Tools</title>
+<meta name="description" content="Look up a Hypixel SkyBlock profile, see your minion slots and the cheapest crafts to reach your next ones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d0b14;--panel:#16121f;--panel2:#1d1829;--line:#2e2640;--text:#e9e4f4;--muted:#9a91ad;--accent:#b48cff;--good:#55ff55;--gold:#ffaa00;--bad:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#2a1846 0%,transparent 60%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  .back{display:inline-block;color:var(--muted);text-decoration:none;font-size:13px;margin-bottom:10px}
+  .back:hover{color:var(--accent)}
+  .by{font-family:Silkscreen,monospace;color:var(--muted);font-size:13px}
+  h1{font-family:Silkscreen,monospace;font-weight:400;font-size:30px;margin:0 0 18px;line-height:1.1}
+  h1 span{color:var(--gold)}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:18px}
+  .card + .card,.grid2 + .card,.card + .grid2{margin-top:16px}
+  .card h2{font-family:Silkscreen,monospace;font-weight:400;font-size:15px;margin:0 0 12px;color:var(--accent)}
+  input,select,button{font:inherit;font-size:14px}
+  input[type=text],input[type=search],select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  button.primary{background:var(--accent);color:#140f1f;border:0;border-radius:6px;padding:8px 16px;font-weight:700;cursor:pointer}
+  button.primary:disabled{opacity:.5;cursor:default}
+  .search{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .search input{flex:1 1 220px;max-width:320px}
+  .search select{min-width:220px}
+  .msg{margin-top:10px;font-size:14px;color:var(--muted)}
+  .msg.err{color:var(--bad)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .kpi .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpi .s{color:var(--muted);font-size:13px}
+  .bar{height:8px;background:#2a2238;border-radius:4px;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--good))}
+  #out{margin-top:16px}
+  .grid2 > .card{margin-top:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+  .goalrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;color:var(--muted);font-size:14px}
+  .big{font-size:22px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  th{text-align:right;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px;padding:7px 8px;border-bottom:1px solid var(--line)}
+  td{text-align:right;padding:7px 8px;border-bottom:1px solid #241d33;vertical-align:top}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}
+  .scroll{max-height:520px;overflow:auto}
+  .tag{display:block;color:var(--muted);font-size:12px}
+  tr.goal td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+  .unk{color:var(--muted)}
+  .tiers{display:flex;gap:3px}
+  .tiers i{width:14px;height:14px;border-radius:3px;background:#2a2238;border:1px solid var(--line);display:block}
+  .tiers i.on{background:var(--good);border-color:var(--good)}
+  .tiers i.next{border-color:var(--gold)}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  details summary{cursor:pointer;color:var(--accent);font-size:12px}
+  details div{color:var(--muted);font-size:12px;text-align:left}
+  .hidden{display:none}
+  footer{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.7}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← All tools</a>
+  <div class="by">MADE BY SWAYLER FOR HYPIXEL SKYBLOCK</div>
+  <h1>Minion <span>Slot</span> Tracker</h1>
+
+  <section class="card">
+    <form class="search" id="form">
+      <input type="text" id="ign" placeholder="Minecraft name" autocomplete="off" spellcheck="false" maxlength="16" required>
+      <button class="primary" id="go" type="submit">Look up</button>
+      <select id="profile" class="hidden" aria-label="Profile"></select>
+    </form>
+    <div class="msg" id="msg">Enter a player's name to see their minion slots.</div>
+  </section>
+
+  <div id="out" class="hidden">
+    <section class="card">
+      <div class="kpis">
+        <div class="kpi"><div class="l">Unique minions</div><div class="v" id="kUniq"></div><div class="s" id="kUniqS"></div></div>
+        <div class="kpi"><div class="l">Minion slots</div><div class="v" id="kSlots"></div><div class="s" id="kSlotsS"></div></div>
+        <div class="kpi"><div class="l">Next slot</div><div class="v" id="kNext"></div><div class="s" id="kNextS"></div></div>
+        <div class="kpi"><div class="l">Cost to max</div><div class="v" id="kMax"></div><div class="s" id="kMaxS"></div></div>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Your goal</h2>
+        <div class="goalrow">Reach <select id="goal"></select> minion slots</div>
+        <div id="goalSum"></div>
+        <div class="scroll" style="margin-top:12px">
+          <table><thead><tr><th>Craft</th><th>Cost</th><th>Total</th></tr></thead><tbody id="plan"></tbody></table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Cheapest next crafts</h2>
+        <p class="msg" style="margin:0 0 10px">The next tier you can craft of every minion, cheapest first. Gold rows are part of your goal.</p>
+        <div class="scroll">
+          <table><thead><tr><th>Minion</th><th>Cost</th><th>Materials</th></tr></thead><tbody id="next"></tbody></table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>All minions</h2>
+      <div class="filters">
+        <input type="search" id="filter" placeholder="Search minions">
+        <select id="show"><option value="all">All minions</option><option value="missing">Not maxed</option><option value="none">Never crafted</option><option value="maxed">Maxed</option></select>
+      </div>
+      <div class="scroll">
+        <table><thead><tr><th>Minion</th><th class="l">Tiers crafted</th><th>Crafted</th><th>Cost to max</th></tr></thead><tbody id="all"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Costs are what the materials sell for right now (bazaar or lowest BIN), so they change during the day. Crafting a tier uses the tier below it, which isn't counted. Some tier XII minions are bought from NPCs or need special items; their cost shows as unknown.<br>
+    Recipes from the <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener">NotEnoughUpdates repo</a>, prices from <a href="https://github.com/SkyHelperBot/Prices" target="_blank" rel="noopener">SkyHelper Prices</a>. Not affiliated with Hypixel or Mojang.
+  </footer>
+</div>
+
+<script>
+const WORKER = "https://swayler-skyblock-utilities.swayler-worker.workers.dev";
+const PRICES = "https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json";
+const ROMAN = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const coins = (n) => n == null ? "?" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : Math.round(n).toString();
+const int = (n) => n.toLocaleString("en-US");
+
+let DATA = null, PRICE = null, PLAYER = null, state = null;
+
+async function loadStatic() {
+  const [d, p] = await Promise.all([
+    fetch("data.json").then((r) => r.json()),
+    fetch(PRICES).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
+  ]);
+  DATA = d; PRICE = p; genMemo.clear();
+}
+
+const genMemo = new Map();
+function price(id) {
+  const direct = PRICE[id] ?? PRICE[id.replace("-", ":")] ?? DATA.fixed[id];
+  if (direct != null && direct >= 0) return direct;
+  const g = id.match(/^(.+)_(\d+)$/);
+  if (!g || !g[1].endsWith("_GENERATOR")) return null;
+  if (genMemo.has(id)) return genMemo.get(id);
+  genMemo.set(id, null);
+  const m = DATA.minions.find((x) => x.id === g[1]);
+  let sum = m ? 0 : null;
+  for (let t = 0; m && t < +g[2]; t++) {
+    const c = tierCost(m.tiers[t]);
+    if (c == null) { sum = null; break; }
+    sum += c;
+  }
+  genMemo.set(id, sum);
+  return sum;
+}
+
+function tierCost(tier) {
+  if (!tier) return null;
+  let sum = 0;
+  for (const [id, n] of Object.entries(tier.i)) {
+    const p = price(id);
+    if (p == null) return null;
+    sum += p * n;
+  }
+  return sum;
+}
+
+function slotsFor(uniques) {
+  let s = DATA.slots[0][1];
+  for (const [need, slots] of DATA.slots) if (uniques >= need) s = slots;
+  return s;
+}
+
+function analyse(profile) {
+  const crafted = new Set(profile.crafted);
+  const minions = DATA.minions.map((m) => {
+    const have = [];
+    for (let t = 1; t <= m.max; t++) have.push(crafted.has(`${m.key}_${t}`));
+    const costs = m.tiers.map(tierCost);
+    let toMax = 0, unknown = 0;
+    have.forEach((h, i) => { if (!h) { if (costs[i] == null) unknown++; else toMax += costs[i]; } });
+    return { ...m, have, costs, count: have.filter(Boolean).length, toMax, unknown };
+  });
+  const uniques = minions.reduce((a, m) => a + m.count, 0);
+  const total = minions.reduce((a, m) => a + m.max, 0);
+  return { profile, minions, uniques, total };
+}
+
+function plan(minions, extra) {
+  const pos = minions.map((m) => { let t = 0; while (t < m.max && m.have[t]) t++; return t; });
+  const picks = [];
+  const avail = minions.map((m, i) => i);
+  while (picks.length < extra) {
+    let best = -1, bestCost = Infinity;
+    for (const i of avail) {
+      const m = minions[i], t = pos[i];
+      if (t >= m.max) continue;
+      const c = m.costs[t];
+      const cc = c == null ? Infinity : c;
+      if (best < 0 || cc < bestCost) { best = i; bestCost = cc; }
+    }
+    if (best < 0) break;
+    const m = minions[best], t = pos[best];
+    picks.push({ m, tier: t + 1, cost: m.costs[t] });
+    pos[best]++;
+    while (pos[best] < m.max && m.have[pos[best]]) pos[best]++;
+  }
+  return picks;
+}
+
+function nextCrafts(minions) {
+  const rows = [];
+  for (const m of minions) {
+    for (let t = 0; t < m.max; t++) {
+      if (m.have[t] || (t > 0 && !m.have[t - 1])) continue;
+      rows.push({ m, tier: t + 1, cost: m.costs[t], mats: m.tiers[t] ? m.tiers[t].i : null });
+    }
+  }
+  rows.sort((a, b) => (a.cost == null) - (b.cost == null) || a.cost - b.cost);
+  return rows;
+}
+
+function mats(i) {
+  if (!i) return '<span class="unk">Recipe unknown</span>';
+  const list = Object.entries(i).map(([id, n]) => `${int(n)}× ${esc(DATA.names[id] || id)} <span class="unk">(${coins(price(id) != null ? price(id) * n : null)})</span>`);
+  return `<details><summary>${list.length} item${list.length > 1 ? "s" : ""}</summary><div>${list.join("<br>")}</div></details>`;
+}
+
+function render() {
+  const a = state, p = a.profile;
+  const baseSlots = slotsFor(a.uniques);
+  const slots = baseSlots + p.communitySlots;
+  const nextRow = DATA.slots.find(([need]) => need > a.uniques);
+  const maxSlots = DATA.slots[DATA.slots.length - 1][1];
+  const costToMax = a.minions.reduce((s, m) => s + m.toMax, 0);
+  const unknown = a.minions.reduce((s, m) => s + m.unknown, 0);
+
+  $("kUniq").textContent = int(a.uniques);
+  $("kUniqS").textContent = `of ${int(a.total)} minion tiers`;
+  $("kSlots").textContent = slots;
+  $("kSlotsS").textContent = p.communitySlots ? `${baseSlots} from crafting + ${p.communitySlots} from Community Shop` : "from crafting (no Community Shop upgrades)";
+  if (nextRow) {
+    $("kNext").textContent = `${nextRow[0] - a.uniques} more`;
+    $("kNextS").textContent = `unique minions for slot ${nextRow[1] + p.communitySlots} (at ${nextRow[0]})`;
+  } else {
+    $("kNext").textContent = "Maxed";
+    $("kNextS").textContent = "every slot from crafting is unlocked";
+  }
+  $("kMax").textContent = coins(costToMax);
+  $("kMaxS").textContent = `${int(a.total - a.uniques)} tiers left` + (unknown ? ` · ${unknown} with unknown cost` : "");
+  $("bar").style.width = (a.uniques / a.total * 100).toFixed(1) + "%";
+
+  const goalSel = $("goal");
+  const prevGoal = +goalSel.value;
+  const options = DATA.slots.filter(([need]) => need > a.uniques).map(([need, s]) => [need, s + p.communitySlots]);
+  goalSel.innerHTML = options.length ? options.map(([need, s]) => `<option value="${need}">${s}</option>`).join("") : `<option value="0">${slots} (maxed)</option>`;
+  if (options.some(([need]) => need === prevGoal)) goalSel.value = prevGoal;
+  renderGoal();
+  renderAll();
+}
+
+function renderGoal() {
+  const a = state;
+  const need = +$("goal").value;
+  const extra = Math.max(0, need - a.uniques);
+  const picks = plan(a.minions, extra);
+  const known = picks.filter((x) => x.cost != null);
+  const sum = known.reduce((s, x) => s + x.cost, 0);
+  const missing = picks.length - known.length;
+  $("goalSum").innerHTML = extra === 0
+    ? `<div class="msg">You've unlocked every slot that crafting gives.</div>`
+    : `<div>You need <b>${extra}</b> more unique minion${extra > 1 ? "s" : ""}. The cheapest way costs</div><div class="big">${coins(sum)} coins</div>` +
+      (missing ? `<div class="msg">plus ${missing} craft${missing > 1 ? "s" : ""} with unknown cost.</div>` : "") +
+      (picks.length < extra ? `<div class="msg err">Only ${picks.length} crafts are left, so this goal can't be reached.</div>` : "");
+  let run = 0;
+  $("plan").innerHTML = picks.map((x) => {
+    if (x.cost != null) run += x.cost;
+    return `<tr><td>${esc(x.m.name)} ${ROMAN[x.tier]}</td><td>${x.cost == null ? '<span class="unk">unknown</span>' : coins(x.cost)}</td><td>${coins(run)}</td></tr>`;
+  }).join("");
+  const inGoal = new Set(picks.map((x) => x.m.key + "_" + x.tier));
+  $("next").innerHTML = nextCrafts(a.minions).slice(0, 200).map((r) =>
+    `<tr class="${inGoal.has(r.m.key + "_" + r.tier) ? "goal" : ""}"><td>${esc(r.m.name)} ${ROMAN[r.tier]}</td><td>${r.cost == null ? '<span class="unk">unknown</span>' : coins(r.cost)}</td><td class="l">${mats(r.mats)}</td></tr>`
+  ).join("");
+}
+
+function renderAll() {
+  const q = $("filter").value.trim().toLowerCase(), show = $("show").value;
+  const rows = state.minions.filter((m) =>
+    (!q || m.name.toLowerCase().includes(q)) &&
+    (show === "all" || (show === "missing" && m.count < m.max) || (show === "none" && m.count === 0) || (show === "maxed" && m.count === m.max)))
+    .sort((x, y) => x.name.localeCompare(y.name));
+  $("all").innerHTML = rows.map((m) => {
+    const nxt = m.have.indexOf(false);
+    const boxes = m.have.map((h, i) => `<i class="${h ? "on" : i === nxt ? "next" : ""}" title="${esc(m.name)} ${ROMAN[i + 1]}${h ? " · crafted" : ""}"></i>`).join("");
+    return `<tr><td>${esc(m.name)}</td><td class="l"><div class="tiers">${boxes}</div></td><td>${m.count}/${m.max}</td><td>${m.count === m.max ? "Maxed" : coins(m.toMax) + (m.unknown ? ` <span class="unk">+${m.unknown}?</span>` : "")}</td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="unk">No minions match.</td></tr>`;
+}
+
+function chooseProfile(id) {
+  const p = PLAYER.profiles.find((x) => x.id === id) || PLAYER.profiles[0];
+  state = analyse(p);
+  render();
+  $("out").classList.remove("hidden");
+}
+
+async function lookUp(name) {
+  const msg = $("msg"), btn = $("go");
+  msg.className = "msg"; msg.textContent = "Looking up " + name + "…"; btn.disabled = true;
+  try {
+    if (!DATA) await loadStatic();
+    const r = await fetch(`${WORKER}/web/minions/${encodeURIComponent(name)}`);
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(o.error || `Lookup failed (${r.status})`);
+    if (!o.profiles || !o.profiles.length) throw new Error(`${o.name || name} has no SkyBlock profiles.`);
+    PLAYER = o;
+    const sel = $("profile");
+    sel.innerHTML = o.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.mode !== "normal" ? " · " + esc(p.mode) : ""}${p.members > 1 ? ` · co-op (${p.members})` : ""}${p.selected ? " · current" : ""}</option>`).join("");
+    sel.value = (o.profiles.find((p) => p.selected) || o.profiles[0]).id;
+    sel.classList.remove("hidden");
+    msg.textContent = `${o.name} · ${o.profiles.length} profile${o.profiles.length > 1 ? "s" : ""}` + (Object.keys(PRICE).length ? "" : " · prices couldn't be loaded, so costs show as unknown");
+    try { localStorage.setItem("sbMinionIgn", o.name); } catch (e) {}
+    history.replaceState(null, "", "?ign=" + encodeURIComponent(o.name));
+    chooseProfile(sel.value);
+  } catch (e) {
+    msg.className = "msg err"; msg.textContent = e.message || String(e);
+  } finally { btn.disabled = false; }
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); const n = $("ign").value.trim(); if (n) lookUp(n); });
+$("profile").addEventListener("change", (e) => chooseProfile(e.target.value));
+$("goal").addEventListener("change", renderGoal);
+$("filter").addEventListener("input", renderAll);
+$("show").addEventListener("change", renderAll);
+
+const start = new URLSearchParams(location.search).get("ign") || (() => { try { return localStorage.getItem("sbMinionIgn"); } catch (e) { return null; } })();
+if (start) { $("ign").value = start; lookUp(start); }
+</script>
+</body>
+</html>
